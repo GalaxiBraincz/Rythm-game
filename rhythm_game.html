@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Liquid Glass Rhythm Game</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;500;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color-1: #121212;
+            --bg-color-2: #1e1e1e;
+            --bg-color-3: #121212;
+            --bg-color-4: #000000;
+            --glass-bg: rgba(30, 30, 30, 0.9);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --glass-highlight: rgba(255, 255, 255, 0.05);
+            --text-main: #ffffff;
+            --text-muted: rgba(255, 255, 255, 0.5);
+            --accent: #34c759;
+            --danger: #ff3b30;
+            --shield-color: #00f0ff;
+        }
+
+        body.theme-liquid {
+            --bg-color-1: #1a2a6c;
+            --bg-color-2: #b21f1f;
+            --bg-color-3: #fdbb2d;
+            --bg-color-4: #833ab4;
+            --glass-bg: rgba(255, 255, 255, 0.1);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --glass-highlight: rgba(255, 255, 255, 0.3);
+            --text-main: #ffffff;
+            --text-muted: rgba(255, 255, 255, 0.8);
+        }
+
+        body.theme-neon {
+            --bg-color-1: #000000; --bg-color-2: #1a0033; --bg-color-3: #001a33; --bg-color-4: #000000;
+            --glass-bg: rgba(20, 20, 20, 0.85); --glass-border: #ff00ff;
+            --glass-highlight: rgba(0, 255, 255, 0.5); --text-main: #00ffff;
+            --text-muted: #ff00ff; --accent: #ff00ff;
+        }
+
+        body.theme-gold {
+            --bg-color-1: #3a2a00; --bg-color-2: #1a1200; --bg-color-3: #2b1f00; --bg-color-4: #000000;
+            --glass-bg: rgba(40, 30, 0, 0.85); --glass-border: #ffd700;
+            --glass-highlight: rgba(255, 215, 0, 0.5); --text-main: #ffd700;
+            --text-muted: rgba(255, 215, 0, 0.6); --accent: #ffd700;
+        }
+
+        body {
+            margin: 0; padding: 0;
+            font-family: 'Inter', sans-serif;
+            color: var(--text-main);
+            overflow: hidden;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            height: 100vh; height: 100dvh;
+            background: linear-gradient(-45deg, var(--bg-color-1), var(--bg-color-2), var(--bg-color-3), var(--bg-color-4));
+            background-size: 400% 400%;
+            animation: gradientBG 20s ease infinite;
+            transition: all 1s ease;
+            touch-action: none;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.2);
+            border-radius: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: none; flex-direction: column; align-items: center; justify-content: flex-start;
+            padding: 30px 15px; box-sizing: border-box;
+            background: rgba(0, 0, 0, 0.3); backdrop-filter: blur(20px);
+            z-index: 20; overflow-y: auto;
+        }
+        
+        .screen.active { display: flex; }
+
+        .top-nav {
+            position: absolute; top: 15px; right: 20px; display: flex; gap: 15px; align-items: center;
+            z-index: 30;
+        }
+
+        .coin-display {
+            font-size: 1.1rem; font-weight: 700; color: #ffd700;
+            background: rgba(0,0,0,0.5); padding: 8px 14px; border-radius: 20px;
+            border: 1px solid rgba(255,215,0,0.3);
+            display: flex; align-items: center; gap: 6px;
+        }
+
+        h1 {
+            font-size: 2.8rem; font-weight: 900; letter-spacing: -1px;
+            background: linear-gradient(to right, #fff, #a1c4fd);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin: 0 0 8px 0; text-align: center;
+        }
+
+        .subtitle { font-size: 1rem; color: var(--text-muted); margin-bottom: 20px; font-weight: 300; text-align: center; }
+
+        .category-title {
+            font-size: 1.1rem; font-weight: 700; color: var(--text-main);
+            margin: 15px 0 10px 0; width: 100%; max-width: 800px; text-align: left; padding-left: 5px;
+        }
+
+        .menu-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 15px; width: 100%; max-width: 800px; margin-bottom: 20px;
+        }
+
+        .btn {
+            background: rgba(255, 255, 255, 0.05); color: var(--text-main);
+            border: 1px solid var(--glass-border); padding: 16px 20px;
+            font-family: 'Inter', sans-serif; font-size: 1rem; font-weight: 500;
+            cursor: pointer; border-radius: 16px; transition: all 0.2s;
+            display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        .btn.primary { background: rgba(52, 199, 89, 0.2); border-color: rgba(52, 199, 89, 0.5); }
+        .btn.primary:hover { background: rgba(52, 199, 89, 0.4); }
+        
+        .btn.shop-item { justify-content: space-between; flex-direction: row; align-items: center; }
+        .btn.shop-item .info { display: flex; flex-direction: column; align-items: flex-start; text-align: left;}
+        .btn.shop-item .price { font-weight: 900; color: #ffd700; background: rgba(0,0,0,0.3); padding: 5px 10px; border-radius: 10px;}
+        .btn.shop-item:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+        .btn span.author { font-size: 0.8rem; color: var(--text-muted); font-weight: 300; }
+        .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.15); transform: translateY(-2px); box-shadow: 0 8px 16px rgba(0,0,0,0.15); border-color: var(--glass-highlight); }
+
+        #gameArea { display: none; position: relative; width: 100%; max-width: 600px; height: 100vh; height: 100dvh; padding: 8px; box-sizing: border-box; flex-direction: column; align-items: center; justify-content: flex-start; }
+        canvas { width: 100%; border-radius: 16px; display: block; touch-action: none; background: rgba(0,0,0,0.4); }
+
+        #topBar { width: 100%; display: flex; justify-content: space-between; align-items: center; z-index: 5; margin-top: 10px; padding: 0 5px; box-sizing: border-box; }
+        #scoreBoard { font-size: 1.3rem; font-weight: 900; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+        
+        /* Power-Up Docks: Adaptive for PC (Top) and Mobile (Bottom) */
+        .powerup-dock {
+            display: flex; gap: 6px; width: 100%; max-width: 600px; padding: 4px 0; box-sizing: border-box; justify-content: space-between; z-index: 10;
+        }
+        
+        /* PC Top Powerup Dock Styling */
+        #powerupDock-pc {
+            margin: 6px 0;
+        }
+        #powerupDock-pc .powerup-btn {
+            flex: 1; padding: 8px 6px; font-size: 0.75rem;
+        }
+        #powerupDock-pc .p-key {
+            font-size: 0.65rem; background: rgba(0,0,0,0.4); padding: 2px 6px; border-radius: 6px; margin-top: 3px; color: #ffd700; border: 1px solid rgba(255,215,0,0.2);
+        }
+
+        /* Mobile Bottom Compact Powerup Dock Styling */
+        #powerupDock-mobile {
+            margin-top: 6px;
+            padding: 2px 5px;
+        }
+        #powerupDock-mobile .powerup-btn {
+            flex: 1; padding: 6px 4px; font-size: 0.7rem; border-radius: 12px;
+        }
+        #powerupDock-mobile .p-icon { font-size: 1rem; margin-bottom: 0px; }
+
+        .powerup-btn {
+            position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            font-weight: 700; border-radius: 14px; cursor: pointer; transition: transform 0.1s, background 0.2s; -webkit-tap-highlight-color: transparent;
+            background: rgba(255, 255, 255, 0.08); border: 1px solid var(--glass-border); color: #fff;
+        }
+        .powerup-btn:active { transform: scale(0.94); background: rgba(255, 255, 255, 0.2); }
+        .powerup-btn .p-count { font-size: 0.7rem; opacity: 0.8; }
+        .powerup-btn .p-time { position: absolute; top: 3px; right: 5px; font-size: 0.6rem; font-weight: 900; color: #00f0ff; text-shadow: 0 0 5px rgba(0,240,255,0.8); }
+        .cooldown-bar {
+            position: absolute; bottom: 0; left: 0; height: 3px; background: #34c759; width: 0%; transition: width 0.05s linear;
+        }
+
+        .key-labels { width: 100%; display: flex; justify-content: space-around; pointer-events: auto; gap: 6px; margin-top: 6px; }
+        .key-label { height: 46px; display: flex; justify-content: center; align-items: center; font-size: 1.1rem; font-weight: 700; color: rgba(255,255,255,0.9); background: rgba(0,0,0,0.3); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; transition: 0.1s; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+        .key-label.active-touch { background: rgba(255, 255, 255, 0.4); transform: scale(0.95); }
+
+        #msgModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); backdrop-filter: blur(15px); z-index: 100; flex-direction: column; justify-content: center; align-items: center; padding: 20px; box-sizing: border-box; }
+        .modal-content { padding: 30px; text-align: center; max-width: 380px; width: 100%; }
+        
+        #fileInput { display: none; }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.3); border-radius: 3px; }
+    </style>
+</head>
+<body class="theme-liquid">
+
+    <div id="deviceModal" style="display: flex; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); backdrop-filter: blur(25px); z-index: 200; flex-direction: column; justify-content: center; align-items: center; padding: 20px; box-sizing: border-box;">
+        <div class="glass-panel modal-content" style="max-width: 440px;">
+            <h1 style="font-size: 2rem; margin-bottom: 10px;">Liquid Glass</h1>
+            <p style="color: var(--text-muted); margin-bottom: 25px; font-size: 1rem;">Hrajete na:</p>
+            <div style="display: flex; flex-direction: column; gap: 12px; width: 100%;">
+                <button class="btn primary glass-panel" style="justify-content: center; align-items: center; font-size: 1.1rem; padding: 18px;" onclick="selectDevice('pc')">
+                    💻 Počítači <span style="font-size: 0.8rem; font-weight: 300;">(Klávesnice: D, F, J, K + Ability nahoře)</span>
+                </button>
+                <button class="btn primary glass-panel" style="justify-content: center; align-items: center; font-size: 1.1rem; padding: 18px;" onclick="selectDevice('mobile')">
+                    📱 Mobilu / Tabletu <span style="font-size: 0.8rem; font-weight: 300;">(Dotykové + Ability dole + Gesta)</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="top-nav">
+        <div class="coin-display">🪙 <span id="coinCount">5000</span></div>
+    </div>
+
+    <div id="ui-main" class="screen">
+        <h1>Rhythm Core</h1>
+        <div class="subtitle">AI & WebAudio Beat Detekce • Liquid Glass Design</div>
+        
+        <div class="menu-grid" style="margin-bottom: 10px;">
+            <button class="btn primary glass-panel" style="align-items: center; justify-content: center; text-align: center;" onclick="document.getElementById('fileInput').click()">
+                <div style="font-size: 1.4rem; margin-bottom: 4px;">📤</div>
+                Nahrát vlastní MP3 skladbu
+                <span class="author">Uloží se do menu pro budoucí hraní</span>
+            </button>
+            <input type="file" id="fileInput" accept="audio/*" onchange="handleFileUpload(event)">
+        </div>
+
+        <div class="category-title" id="imported-songs-title" style="display: none;">📂 Tvé nahrané písničky</div>
+        <div class="menu-grid" id="imported-songs-list" style="margin-bottom: 15px;"></div>
+
+        <div class="menu-grid" style="margin-bottom: 20px;">
+            <button class="btn glass-panel" style="align-items: center;" onclick="switchScreen('ui-shop')">
+                🛒 Obchod & Témata
+            </button>
+            <button class="btn glass-panel" style="align-items: center;" onclick="startFreestyle()">
+                🎹 Freestyle Mód
+            </button>
+        </div>
+
+        <div class="category-title">🎵 Ukázkové Skladby</div>
+        <div class="menu-grid" style="margin-bottom: 20px;">
+            <button class="btn glass-panel" onclick="startSong('demo1')">
+                Syntetický Rychlý Beat
+                <span class="author">Dynamická akce</span>
+            </button>
+            <button class="btn glass-panel" onclick="startSong('demo2')">
+                Pohodová Melodie
+                <span class="author">Pomalé tempo</span>
+            </button>
+        </div>
+    </div>
+
+    <div id="ui-shop" class="screen">
+        <h1>Obchod</h1>
+        <div class="subtitle">Vylepši si hru za získané mince</div>
+        
+        <button class="btn glass-panel" style="margin-bottom: 20px;" onclick="switchScreen('ui-main')">⬅ Zpět do menu</button>
+
+        <div class="category-title">Vzhledy (Témata)</div>
+        <div class="menu-grid" id="shop-themes"></div>
+
+        <div class="category-title">Power-Ups</div>
+        <div class="menu-grid" id="shop-items"></div>
+    </div>
+
+    <div id="gameArea">
+        <div id="topBar">
+            <div>
+                <div id="scoreBoard">Skóre: <span id="score">0</span></div>
+            </div>
+            <button class="btn glass-panel" style="padding: 6px 14px; font-size: 0.85rem;" onclick="stopGame()">Odeznít</button>
+        </div>
+        
+        <!-- PC Power-Up Dock (Top with Hotkey labels) -->
+        <div id="powerupDock-pc" class="powerup-dock" style="display: none;">
+            <button class="btn glass-panel powerup-btn" onclick="triggerAbility('shield')">
+                <span class="p-icon">🛡️</span>
+                <span class="p-count" id="badge-shield-pc">2</span>
+                <span class="p-key">[S] Štít</span>
+                <div class="cooldown-bar" id="bar-shield-pc"></div>
+            </button>
+            <button class="btn glass-panel powerup-btn" onclick="triggerAbility('autopilot')">
+                <span class="p-icon">🤖</span>
+                <span class="p-count" id="badge-autopilot-pc">2</span>
+                <span class="p-time" id="time-autopilot-pc"></span>
+                <span class="p-key">[MEZERNÍK] Auto</span>
+                <div class="cooldown-bar" id="bar-autopilot-pc"></div>
+            </button>
+            <button class="btn glass-panel powerup-btn" onclick="triggerAbility('multiplier')">
+                <span class="p-icon">⭐</span>
+                <span class="p-count" id="badge-multiplier-pc">2</span>
+                <span class="p-time" id="time-multiplier-pc"></span>
+                <span class="p-key">[C] x2 Body</span>
+                <div class="cooldown-bar" id="bar-multiplier-pc"></div>
+            </button>
+            <button class="btn glass-panel powerup-btn" onclick="triggerAbility('slowmo')">
+                <span class="p-icon">⏱️</span>
+                <span class="p-count" id="badge-slowmo-pc">2</span>
+                <span class="p-time" id="time-slowmo-pc"></span>
+                <span class="p-key">[V] Zpomalení</span>
+                <div class="cooldown-bar" id="bar-slowmo-pc"></div>
+            </button>
+        </div>
+
+        <canvas id="gameCanvas" width="600" height="750" class="glass-panel"></canvas>
+        
+        <div class="key-labels" id="keyLabelsContainer"></div>
+
+        <!-- Mobile Bottom Compact Power-Up Dock (Very bottom, sleek, touch friendly with gesture hints) -->
+        <div id="powerupDock-mobile" class="powerup-dock" style="display: none;">
+            <button class="btn glass-panel powerup-btn" onclick="triggerAbility('shield')" title="Štít">
+                <span class="p-icon">🛡️</span>
+                <span class="p-count" id="badge-shield-mobile">2</span>
+                <div class="cooldown-bar" id="bar-shield-mobile"></div>
+            </button>
+            <button class="btn glass-panel powerup-btn" onclick="triggerAbility('autopilot')" title="Auto-Pilot">
+                <span class="p-icon">🤖</span>
+                <span class="p-count" id="badge-autopilot-mobile">2</span>
+                <span class="p-time" id="time-autopilot-mobile"></span>
+                <div class="cooldown-bar" id="bar-autopilot-mobile"></div>
+            </button>
+            <button class="btn glass-panel powerup-btn" onclick="triggerAbility('multiplier')" title="Skóre x2">
+                <span class="p-icon">⭐</span>
+                <span class="p-count" id="badge-multiplier-mobile">2</span>
+                <span class="p-time" id="time-multiplier-mobile"></span>
+                <div class="cooldown-bar" id="bar-multiplier-mobile"></div>
+            </button>
+            <button class="btn glass-panel powerup-btn" onclick="triggerAbility('slowmo')" title="Slow-Mo">
+                <span class="p-icon">⏱️</span>
+                <span class="p-count" id="badge-slowmo-mobile">2</span>
+                <span class="p-time" id="time-slowmo-mobile"></span>
+                <div class="cooldown-bar" id="bar-slowmo-mobile"></div>
+            </button>
+        </div>
+    </div>
+
+    <div id="msgModal">
+        <div class="glass-panel modal-content">
+            <h2 id="modalTitle" style="margin-top:0; font-size: 1.5rem;">Info</h2>
+            <p id="modalDesc" style="color: var(--text-muted); line-height: 1.5; margin-bottom: 25px; font-size: 0.95rem;"></p>
+            <button class="btn primary glass-panel" style="width: 100%; justify-content: center;" onclick="closeModal()">Rozumím</button>
+        </div>
+    </div>
+
+    <script>
+        let player = {
+            coins: 5000,
+            theme: 'liquid',
+            inventory: { shield: 2, autopilot: 2, multiplier: 2, slowmo: 2 },
+            ownedThemes: ['basic', 'liquid', 'neon', 'gold'],
+            device: 'pc'
+        };
+
+        const shopDB = {
+            themes: [
+                { id: 'basic', name: 'Basic Dark', desc: 'Výchozí vzhled.', price: 0 },
+                { id: 'liquid', name: 'Liquid Glass', desc: 'Prémiový rozmazaný skleněný design.', price: 1500 },
+                { id: 'neon', name: 'Neon Cyberpunk', desc: 'Zářivé barvy budoucnosti.', price: 2500 },
+                { id: 'gold', name: 'Royal Gold', desc: 'Pro ty nejbohatší.', price: 5000 }
+            ],
+            items: [
+                { id: 'shield', name: 'Záchranný štít', desc: 'Automaticky tě ochrání před chybou.', price: 100, icon: '🛡️' },
+                { id: 'autopilot', name: 'Auto-Pilot', desc: 'Hraje 5 sekund za tebe.', price: 250, icon: '🤖' },
+                { id: 'multiplier', name: 'Skóre x2', desc: 'Zdvojnásobí body na 10 sekund.', price: 150, icon: '⭐' },
+                { id: 'slowmo', name: 'Slow Motion', desc: 'Zpomalí hru na 8 sekund.', price: 300, icon: '⏱️' }
+            ]
+        };
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        let bgAudio = new Audio();
+        let audioContext = null;
+
+        let currentKeys = ['d', 'f', 'j', 'k'];
+        let isPlaying = false, isEnding = false, isFreestyle = false, isDemo = false;
+        let score = 0, speed = 0.8, baseSpeed = 0.8; 
+        const hitY = 600;
+        let notes = [], activeKeys = [false, false, false, false];
+        let animationId;
+        
+        let importedSongs = [];
+
+        // Gesture tracking variables
+        let touchStartX = 0, touchStartY = 0, touchStartTime = 0;
+        let lastTapTime = 0;
+
+        function selectDevice(type) {
+            player.device = type;
+            document.getElementById('deviceModal').style.display = 'none';
+            switchScreen('ui-main');
+            loadSavedSongs();
+        }
+
+        function loadSavedSongs() {
+            const saved = localStorage.getItem('rhythm_saved_songs');
+            if (saved) {
+                try {
+                    importedSongs = JSON.parse(saved);
+                    renderImportedSongs();
+                } catch(e) { console.error(e); }
+            }
+        }
+
+        function saveSongsToLocalStorage() {
+            try {
+                localStorage.setItem('rhythm_saved_songs', JSON.stringify(importedSongs));
+            } catch(e) { console.log("Storage limit reached"); }
+        }
+
+        function updateUI() {
+            document.getElementById('coinCount').innerText = player.coins;
+            
+            ['shield', 'autopilot', 'multiplier', 'slowmo'].forEach(id => {
+                const badgePc = document.getElementById(`badge-${id}-pc`);
+                const badgeMob = document.getElementById(`badge-${id}-mobile`);
+                if (badgePc) badgePc.innerText = player.inventory[id];
+                if (badgeMob) badgeMob.innerText = player.inventory[id];
+            });
+            
+            const themesContainer = document.getElementById('shop-themes');
+            if (themesContainer) {
+                themesContainer.innerHTML = '';
+                shopDB.themes.forEach(t => {
+                    const owned = player.ownedThemes.includes(t.id);
+                    const active = player.theme === t.id;
+                    themesContainer.innerHTML += `
+                        <button class="btn glass-panel shop-item" ${!owned && player.coins < t.price ? 'disabled' : ''} onclick="buyTheme('${t.id}')">
+                            <div class="info">
+                                <span>${t.name}</span>
+                                <span class="author">${t.desc}</span>
+                            </div>
+                            <div class="price">${active ? 'Aktivní' : (owned ? 'Vybavit' : t.price + ' 🪙')}</div>
+                        </button>
+                    `;
+                });
+            }
+
+            const itemsContainer = document.getElementById('shop-items');
+            if (itemsContainer) {
+                itemsContainer.innerHTML = '';
+                shopDB.items.forEach(i => {
+                    itemsContainer.innerHTML += `
+                        <button class="btn glass-panel shop-item" ${player.coins < i.price ? 'disabled' : ''} onclick="buyItem('${i.id}')">
+                            <div class="info">
+                                <span>${i.icon} ${i.name}</span>
+                                <span class="author">Vlastníš: ${player.inventory[i.id]}x</span>
+                            </div>
+                            <div class="price">${i.price} 🪙</div>
+                        </button>
+                    `;
+                });
+            }
+
+            document.body.className = `theme-${player.theme}`;
+            renderImportedSongs();
+        }
+
+        function switchScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            updateUI();
+        }
+
+        function buyTheme(id) {
+            const theme = shopDB.themes.find(t => t.id === id);
+            if (player.ownedThemes.includes(id)) {
+                player.theme = id;
+            } else if (player.coins >= theme.price) {
+                player.coins -= theme.price;
+                player.ownedThemes.push(id);
+                player.theme = id;
+            }
+            updateUI();
+        }
+
+        function buyItem(id) {
+            const item = shopDB.items.find(i => i.id === id);
+            if (player.coins >= item.price) {
+                player.coins -= item.price;
+                player.inventory[id]++;
+            }
+            updateUI();
+        }
+
+        function showModal(title, desc) {
+            document.getElementById('modalTitle').innerText = title;
+            document.getElementById('modalDesc').innerText = desc;
+            document.getElementById('msgModal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('msgModal').style.display = 'none';
+        }
+
+        function setupLabels() {
+            const container = document.getElementById('keyLabelsContainer');
+            container.innerHTML = '';
+            currentKeys.forEach((k, index) => {
+                const div = document.createElement('div');
+                div.className = 'key-label glass-panel';
+                div.style.flex = '1';
+                div.innerText = k.toUpperCase();
+                
+                div.addEventListener('pointerdown', (e) => {
+                    e.preventDefault();
+                    div.classList.add('active-touch');
+                    triggerLaneAction(index);
+                });
+                div.addEventListener('pointerup', (e) => {
+                    e.preventDefault();
+                    div.classList.remove('active-touch');
+                    releaseLaneAction(index);
+                });
+                div.addEventListener('pointerleave', (e) => {
+                    div.classList.remove('active-touch');
+                    releaseLaneAction(index);
+                });
+
+                container.appendChild(div);
+            });
+        }
+
+        function renderImportedSongs() {
+            const listContainer = document.getElementById('imported-songs-list');
+            const titleContainer = document.getElementById('imported-songs-title');
+            if (!listContainer || !titleContainer) return;
+            
+            listContainer.innerHTML = '';
+            if (importedSongs.length > 0) {
+                titleContainer.style.display = 'block';
+                importedSongs.forEach((song, index) => {
+                    listContainer.innerHTML += `
+                        <button class="btn glass-panel" onclick="playImportedSong(${index})">
+                            🎵 ${song.name}
+                            <span class="author">Uložená skladba • WebAudio Analýza</span>
+                        </button>
+                    `;
+                });
+            } else {
+                titleContainer.style.display = 'none';
+            }
+        }
+
+        async function analyzeAudioFile(file) {
+            const arrayBuffer = await file.arrayBuffer();
+            if(!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+            
+            const rawData = audioBuffer.getChannelData(0);
+            const sampleRate = audioBuffer.sampleRate;
+            
+            const blockSize = 2048;
+            const skip = 1024;
+            const beats = [];
+            let lastBeatTime = -0.5;
+            
+            for (let i = 0; i < rawData.length - blockSize; i += skip) {
+                let sum = 0;
+                for (let j = 0; j < blockSize; j++) {
+                    sum += Math.abs(rawData[i + j]);
+                }
+                const avg = sum / blockSize;
+                const timeSec = i / sampleRate;
+                
+                if (avg > 0.1 && (timeSec - lastBeatTime) > 0.25) {
+                    const lane = Math.floor(Math.abs(Math.sin(timeSec * 5) * 4)) % 4;
+                    beats.push({
+                        time: Math.floor(timeSec * 1000),
+                        lane: lane
+                    });
+                    lastBeatTime = timeSec;
+                }
+            }
+
+            if (beats.length < 15) {
+                let fallbackTime = 500;
+                for (let k = 0; k < 60; k++) {
+                    beats.push({ time: fallbackTime, lane: k % 4 });
+                    fallbackTime += 400;
+                }
+            }
+
+            return {
+                url: URL.createObjectURL(file),
+                beats: beats
+            };
+        }
+
+        async function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            showModal("Analyzuji skladbu...", "Zpracovávám zvukové stopy a beaty pro maximální rytmickou přesnost...");
+
+            try {
+                const analysisResult = await analyzeAudioFile(file);
+                closeModal();
+
+                const songName = file.name.replace(/\.[^/.]+$/, "");
+                importedSongs.push({
+                    name: songName,
+                    url: analysisResult.url,
+                    beatData: analysisResult.beats
+                });
+
+                saveSongsToLocalStorage();
+                updateUI();
+                playImportedSong(importedSongs.length - 1);
+            } catch (err) {
+                console.error(err);
+                closeModal();
+                showModal("Chyba", "Nepodařilo se zpracovat audio soubor. Zkus formát MP3.");
+            }
+
+            event.target.value = '';
+        }
+
+        function playImportedSong(index) {
+            const song = importedSongs[index];
+            if(!song) return;
+            startCustomSong(song.url, song.beatData);
+        }
+
+        function startCustomSong(url, beatData) {
+            bgAudio.src = url;
+            isDemo = false;
+            prepareGame();
+            
+            beatData.forEach(b => {
+                notes.push({
+                    lane: b.lane,
+                    hitTime: performance.now() + 2000 + b.time,
+                    duration: 70,
+                    hit: false, missed: false
+                });
+            });
+
+            startGameLoop();
+        }
+
+        function startSong(demoId) {
+            let beatData = [];
+            let t = 0;
+            isDemo = true;
+            
+            if(demoId === 'demo1') {
+                for(let i=0; i<45; i++) {
+                    beatData.push({ time: t, lane: (i * 3) % 4 });
+                    t += Math.max(220, 480 - (i * 6));
+                }
+            } else {
+                for(let i=0; i<30; i++) {
+                    beatData.push({ time: t, lane: i % 2 === 0 ? 0 : 3 });
+                    if(i % 3 === 0) beatData.push({ time: t + 150, lane: 1 });
+                    t += 550;
+                }
+            }
+
+            bgAudio.src = '';
+            prepareGame();
+            
+            beatData.forEach(b => {
+                notes.push({ lane: b.lane, hitTime: performance.now() + 2000 + b.time, duration: 80, hit: false, missed: false });
+            });
+            startGameLoop();
+        }
+
+        function initAudioContext() {
+            if(!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            if(audioContext.state === 'suspended') audioContext.resume();
+        }
+
+        function playSynthTone(lane, duration = 0.4) {
+            if(!audioContext) return;
+            const freqs = [261.63, 329.63, 392.00, 523.25];
+            
+            const osc = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            if (player.theme === 'neon') osc.type = 'sawtooth';
+            else if (player.theme === 'liquid') osc.type = 'sine';
+            else osc.type = 'square'; 
+            
+            osc.frequency.setValueAtTime(freqs[lane], audioContext.currentTime);
+            gainNode.gain.setValueAtTime(0.25, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + duration);
+            
+            osc.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            osc.start();
+            osc.stop(audioContext.currentTime + duration);
+        }
+
+        function startFreestyle() {
+            initAudioContext();
+            isFreestyle = true;
+            isDemo = false;
+            prepareGame();
+            document.getElementById('scoreBoard').innerHTML = "Freestyle <span style='font-size:0.85rem; font-weight:300;'>(Hraj libovolně)</span>";
+            document.getElementById('powerupDock-pc').style.display = 'none';
+            document.getElementById('powerupDock-mobile').style.display = 'none';
+            startGameLoop();
+        }
+
+        function prepareGame() {
+            document.getElementById('ui-main').classList.remove('active');
+            document.getElementById('ui-shop').classList.remove('active');
+            document.getElementById('gameArea').style.display = 'flex';
+            
+            score = 0; isEnding = false; isPlaying = true; speed = baseSpeed;
+            if(document.getElementById('score')) document.getElementById('score').innerText = score;
+            
+            if(!isFreestyle) {
+                document.getElementById('scoreBoard').innerHTML = `Skóre: <span id="score">0</span>`;
+            }
+            
+            notes = []; activeKeys = [false, false, false, false];
+            
+            setupLabels();
+            updateUI();
+            
+            if (isFreestyle) {
+                document.getElementById('powerupDock-pc').style.display = 'none';
+                document.getElementById('powerupDock-mobile').style.display = 'none';
+            } else {
+                if (player.device === 'pc') {
+                    document.getElementById('powerupDock-pc').style.display = 'flex';
+                    document.getElementById('powerupDock-mobile').style.display = 'none';
+                } else {
+                    document.getElementById('powerupDock-pc').style.display = 'none';
+                    document.getElementById('powerupDock-mobile').style.display = 'flex';
+                }
+            }
+        }
+
+        function stopGame(fromDeath = false) {
+            isPlaying = false;
+            isFreestyle = false;
+            cancelAnimationFrame(animationId);
+            bgAudio.pause();
+            
+            document.getElementById('gameArea').style.display = 'none';
+            switchScreen('ui-main');
+            
+            if (score > 0 && !isFreestyle) {
+                const earned = Math.floor(score / 5);
+                player.coins += earned;
+                updateUI();
+                showModal(fromDeath ? "Konec Hry" : "Píseň Dokončena", `Skóre: ${score}\n\nZískáváš ${earned} mincí! 🪙`);
+            }
+        }
+
+        let activePowerup = { shieldTime: 0, autoPilotTime: 0, multiplierTime: 0, slowmoTime: 0 };
+
+        function triggerAbility(type) {
+            if (!isPlaying || isEnding) return;
+            const now = performance.now();
+            
+            if (type === 'shield' && player.inventory.shield > 0 && activePowerup.shieldTime < now) {
+                player.inventory.shield--;
+                activePowerup.shieldTime = now + 4000;
+                updateUI();
+            } else if (type === 'autopilot' && player.inventory.autopilot > 0 && activePowerup.autoPilotTime < now) {
+                player.inventory.autopilot--;
+                activePowerup.autoPilotTime = now + 5000;
+                updateUI();
+            } else if (type === 'multiplier' && player.inventory.multiplier > 0 && activePowerup.multiplierTime < now) {
+                player.inventory.multiplier--;
+                activePowerup.multiplierTime = now + 10000;
+                updateUI();
+            } else if (type === 'slowmo' && player.inventory.slowmo > 0 && activePowerup.slowmoTime < now) {
+                player.inventory.slowmo--;
+                activePowerup.slowmoTime = now + 8000;
+                updateUI();
+            }
+        }
+
+        function triggerMiss() {
+            if(isEnding || isFreestyle) return;
+            const now = performance.now();
+            if (activePowerup.shieldTime > now) return;
+
+            if (player.inventory.shield > 0) {
+                player.inventory.shield--;
+                updateUI();
+                activePowerup.shieldTime = now + 4000;
+                return; 
+            }
+
+            isEnding = true;
+            bgAudio.pause();
+            setTimeout(() => stopGame(true), 400);
+        }
+
+        function drawTile(x, y, width, height, isSpecial = false) {
+            ctx.save();
+            if (player.theme === 'liquid' || player.theme === 'neon') {
+                ctx.fillStyle = player.theme === 'neon' ? 'rgba(0, 255, 255, 0.5)' : 'rgba(255, 255, 255, 0.45)';
+                if (isSpecial) ctx.fillStyle = 'rgba(255, 0, 255, 0.65)';
+                
+                ctx.beginPath(); ctx.roundRect(x, y, width, height, 10); ctx.fill();
+                const grad = ctx.createLinearGradient(x, y, x, y + height/2);
+                grad.addColorStop(0, player.theme === 'neon' ? "rgba(0, 255, 255, 0.9)" : "rgba(255,255,255,0.85)");
+                grad.addColorStop(1, "rgba(255,255,255,0.0)");
+                if (isSpecial) grad.addColorStop(0, "rgba(255, 0, 255, 0.9)");
+
+                ctx.fillStyle = grad;
+                ctx.beginPath(); ctx.roundRect(x, y, width, height, 10); ctx.fill();
+                ctx.strokeStyle = player.theme === 'neon' ? '#00ffff' : 'rgba(255, 255, 255, 0.7)';
+                if (isSpecial) ctx.strokeStyle = '#ff00ff';
+                ctx.lineWidth = 1.5; ctx.stroke();
+            } else if (player.theme === 'gold') {
+                ctx.fillStyle = '#b8860b';
+                ctx.fillRect(x, y, width, height);
+                ctx.strokeStyle = '#ffd700';
+                ctx.lineWidth = 2; ctx.strokeRect(x, y, width, height);
+            } else {
+                ctx.fillStyle = '#34c759';
+                ctx.fillRect(x, y, width, height);
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 2; ctx.strokeRect(x, y, width, height);
+            }
+            ctx.restore();
+        }
+
+        function startGameLoop() {
+            initAudioContext();
+            if(bgAudio.src && bgAudio.src !== window.location.href) {
+                setTimeout(() => bgAudio.play().catch(e => console.log("Audio play err:", e)), 1500);
+            }
+            animationId = requestAnimationFrame(gameLoop);
+        }
+
+        function gameLoop(now) {
+            if (!isPlaying) return;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const laneCount = currentKeys.length;
+            const laneWidth = canvas.width / laneCount;
+
+            let currentMultiplier = activePowerup.multiplierTime > now ? 2 : 1;
+            speed = activePowerup.slowmoTime > now ? baseSpeed * 0.55 : baseSpeed;
+
+            const updateTimerDisplay = (type, endTime, maxDuration) => {
+                ['pc', 'mobile'].forEach(dev => {
+                    const timeEl = document.getElementById(`time-${type}-${dev}`);
+                    const barEl = document.getElementById(`bar-${type}-${dev}`);
+                    if (!timeEl || !barEl) return;
+                    
+                    const remaining = endTime - now;
+                    if (remaining > 0) {
+                        const secs = (remaining / 1000).toFixed(1);
+                        timeEl.innerText = `${secs}s`;
+                        const pct = (remaining / maxDuration) * 100;
+                        barEl.style.width = `${pct}%`;
+                        barEl.style.background = type === 'autopilot' ? '#ff00ff' : (type === 'multiplier' ? '#ffd700' : (type === 'slowmo' ? '#34c759' : '#00f0ff'));
+                    } else {
+                        timeEl.innerText = '';
+                        barEl.style.width = '0%';
+                    }
+                });
+            };
+
+            updateTimerDisplay('autopilot', activePowerup.autoPilotTime, 5000);
+            updateTimerDisplay('multiplier', activePowerup.multiplierTime, 10000);
+            updateTimerDisplay('slowmo', activePowerup.slowmoTime, 8000);
+            updateTimerDisplay('shield', activePowerup.shieldTime, 4000);
+
+            if (activePowerup.autoPilotTime > now) {
+                notes.forEach(note => {
+                    if (!note.hit && !note.missed) {
+                        const timeDiff = note.hitTime - now;
+                        if (Math.abs(timeDiff) < 50) { 
+                            note.hit = true;
+                            score += 15 * currentMultiplier;
+                            if(document.getElementById('score')) document.getElementById('score').innerText = score;
+                            activeKeys[note.lane] = true; 
+                            if(isDemo) playSynthTone(note.lane, 0.1);
+                            setTimeout(() => activeKeys[note.lane] = false, 100);
+                        }
+                    }
+                });
+            }
+
+            let hitZoneColor = 'rgba(255, 255, 255, 0.08)';
+            let hitLineColor = 'rgba(255, 255, 255, 0.4)';
+            
+            if (activePowerup.shieldTime > now) { hitZoneColor = 'rgba(0, 240, 255, 0.15)'; hitLineColor = '#00f0ff'; }
+            else if (activePowerup.autoPilotTime > now) { hitZoneColor = 'rgba(255, 0, 255, 0.15)'; hitLineColor = '#ff00ff'; }
+            else if (activePowerup.multiplierTime > now) { hitZoneColor = 'rgba(255, 215, 0, 0.15)'; hitLineColor = '#ffd700'; }
+            else if (activePowerup.slowmoTime > now) { hitZoneColor = 'rgba(52, 199, 89, 0.15)'; hitLineColor = '#34c759'; }
+
+            ctx.fillStyle = hitZoneColor;
+            ctx.fillRect(0, hitY - 12, canvas.width, 24);
+            
+            ctx.strokeStyle = hitLineColor;
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(0, hitY); ctx.lineTo(canvas.width, hitY); ctx.stroke();
+
+            for (let i = 0; i < laneCount; i++) {
+                ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+                ctx.beginPath(); ctx.moveTo(i * laneWidth, 0); ctx.lineTo(i * laneWidth, canvas.height); ctx.stroke();
+
+                if (activeKeys[i]) {
+                    const grad = ctx.createLinearGradient(0, hitY, 0, 0);
+                    grad.addColorStop(0, 'rgba(255, 255, 255, 0.3)');
+                    grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(i * laneWidth, 0, laneWidth, canvas.height);
+                }
+            }
+
+            if (!isFreestyle) {
+                let allHitOrMissed = true;
+                notes.forEach(note => {
+                    if (note.hit || note.missed) return;
+                    allHitOrMissed = false;
+
+                    const timeDiff = note.hitTime - now;
+                    const y = hitY - (timeDiff * speed);
+                    const noteHeight = note.duration * speed;
+
+                    if (y - noteHeight > hitY + 50) {
+                        note.missed = true;
+                        triggerMiss();
+                        return;
+                    }
+
+                    if (y + noteHeight > 0) {
+                        const isSpecial = activePowerup.multiplierTime > now;
+                        drawTile((note.lane * laneWidth) + 12, y - noteHeight, laneWidth - 24, noteHeight, isSpecial);
+                        
+                        if (isDemo && timeDiff < 0 && timeDiff > -20 && !note.soundPlayed) {
+                            playSynthTone(note.lane, 0.2);
+                            note.soundPlayed = true;
+                        }
+                    }
+                });
+
+                if (!isEnding && notes.length > 0 && allHitOrMissed) {
+                    isEnding = true;
+                    setTimeout(() => stopGame(false), 1200);
+                }
+            }
+
+            animationId = requestAnimationFrame(gameLoop);
+        }
+
+        function triggerLaneAction(lane) {
+            if (!isPlaying || isEnding) return;
+            const now = performance.now();
+            activeKeys[lane] = true;
+
+            if (isFreestyle) {
+                playSynthTone(lane);
+                score += 1;
+                if(document.getElementById('score')) document.getElementById('score').innerText = score;
+                return;
+            }
+
+            if (isDemo) playSynthTone(lane, 0.1);
+            let currentMultiplier = activePowerup.multiplierTime > now ? 2 : 1;
+
+            if (activePowerup.autoPilotTime < now) {
+                const hitWindow = activePowerup.slowmoTime > now ? 300 : 220;
+                let hitNote = notes.find(n => n.lane === lane && !n.hit && !n.missed && Math.abs(n.hitTime - now) < hitWindow);
+                
+                if (hitNote) {
+                    hitNote.hit = true;
+                    score += 10 * currentMultiplier;
+                    if(document.getElementById('score')) document.getElementById('score').innerText = score;
+                } else if (activePowerup.shieldTime < now) {
+                    score = Math.max(0, score - 3);
+                    if(document.getElementById('score')) document.getElementById('score').innerText = score;
+                }
+            }
+        }
+
+        function releaseLaneAction(lane) {
+            activeKeys[lane] = false;
+        }
+
+        // Keyboard Event Handlers for PC
+        window.addEventListener('keydown', (e) => {
+            if (!isPlaying || isEnding) return;
+            const key = e.key.toLowerCase();
+            
+            if (key === ' ') { triggerAbility('autopilot'); return; }
+            if (key === 'c') { triggerAbility('multiplier'); return; }
+            if (key === 'v') { triggerAbility('slowmo'); return; }
+            if (key === 's') { triggerAbility('shield'); return; }
+
+            const lane = currentKeys.indexOf(key);
+            if (lane !== -1) triggerLaneAction(lane);
+        });
+
+        window.addEventListener('keyup', (e) => {
+            const lane = currentKeys.indexOf(e.key.toLowerCase());
+            if (lane !== -1) releaseLaneAction(lane);
+        });
+
+        // Touch and Gesture Handlers for Mobile (Double-Tap, Swipes, and Canvas interaction)
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const now = performance.now();
+            const touch = e.touches[0];
+            touchStartX = touch.clientX;
+            touchStartY = touch.clientY;
+            touchStartTime = now;
+
+            // Check Double Tap for Auto-Pilot or Shield
+            if (now - lastTapTime < 300) {
+                triggerAbility('autopilot');
+                lastTapTime = 0;
+                return;
+            }
+            lastTapTime = now;
+
+            const rect = canvas.getBoundingClientRect();
+            const x = touch.clientX - rect.left;
+            const laneWidth = canvas.width / 4;
+            const lane = Math.floor(x / laneWidth);
+            if (lane >= 0 && lane < 4) triggerLaneAction(lane);
+        }, { passive: false });
+
+        canvas.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            if (e.changedTouches.length === 0) return;
+            const touch = e.changedTouches[0];
+            const deltaX = touch.clientX - touchStartX;
+            const deltaY = touch.clientY - touchStartY;
+            const deltaTime = performance.now() - touchStartTime;
+
+            // Recognize Swipes for Mobile Power-ups
+            if (Math.abs(deltaY) > 50 && Math.abs(deltaY) > Math.abs(deltaX) && deltaTime < 400) {
+                if (deltaY < -50) {
+                    // Swipe Up -> Slow Motion
+                    triggerAbility('slowmo');
+                } else if (deltaY > 50) {
+                    // Swipe Down -> Score Multiplier
+                    triggerAbility('multiplier');
+                }
+            } else if (Math.abs(deltaX) > 60 && Math.abs(deltaX) > Math.abs(deltaY) && deltaTime < 400) {
+                // Swipe Left/Right -> Shield
+                triggerAbility('shield');
+            }
+
+            const rect = canvas.getBoundingClientRect();
+            const x = touch.clientX - rect.left;
+            const laneWidth = canvas.width / 4;
+            const lane = Math.floor(x / laneWidth);
+            if (lane >= 0 && lane < 4) releaseLaneAction(lane);
+        }, { passive: false });
+
+        // Fallback Mouse support on canvas
+        canvas.addEventListener('pointerdown', (e) => {
+            if (e.pointerType === 'mouse') {
+                e.preventDefault();
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const laneWidth = canvas.width / 4;
+                const lane = Math.floor(x / laneWidth);
+                if (lane >= 0 && lane < 4) triggerLaneAction(lane);
+            }
+        });
+
+        canvas.addEventListener('pointerup', (e) => {
+            if (e.pointerType === 'mouse') {
+                e.preventDefault();
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const laneWidth = canvas.width / 4;
+                const lane = Math.floor(x / laneWidth);
+                if (lane >= 0 && lane < 4) releaseLaneAction(lane);
+            }
+        });
+
+        updateUI();
+    </script>
+</body>
+</html>
